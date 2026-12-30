@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Modern Restaurant - Admin & Table QR</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, sans-serif; }
+    body { background: #f3f4f6; color: #111827; padding: 20px; }
+    .top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 18px; }
+    .nav button { background: #fff; border: 1px solid #d1d5db; padding: 8px 14px; border-radius: 8px; font-weight: 700; cursor: pointer; margin-left: 6px; }
+    .nav button.active { background: #f97316; color: #fff; border-color: #f97316; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
+    .card { background: #fff; padding: 16px; border-radius: 14px; box-shadow: 0 2px 6px rgba(0,0,0,0.06); }
+    .badge { display: inline-block; padding: 4px 8px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; }
+    .Occupied { background: #fee2e2; color: #b91c1c; }
+    .Available { background: #dcfce7; color: #15803d; }
+    .btn { background: #111827; color: #fff; border: none; padding: 8px 12px; border-radius: 8px; cursor: pointer; font-weight: 600; margin-top: 8px; }
+    .btn-orange { background: #f97316; }
+    table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 12px; overflow: hidden; box-shadow: 0 2px 6px rgba(0,0,0,0.05); }
+    th, td { padding: 12px; text-align: left; border-bottom: 1px solid #e5e7eb; font-size: 0.9rem; }
+    th { background: #111827; color: #fff; }
+    .form-row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
+    .form-row input, .form-row select { padding: 9px; border: 1px solid #d1d5db; border-radius: 8px; }
+    .qr-img { width: 160px; height: 160px; display: block; margin: 10px auto; border: 1px solid #e5e7eb; border-radius: 10px; }
+    .qr-url { font-size: 0.72rem; color: #6b7280; word-break: break-all; margin-bottom: 6px; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="top">
+    <h1>Modern Restaurant — Admin Dashboard</h1>
+    <div class="nav">
+      <button class="active" onclick="showTab('orders', this)">Live Orders</button>
+      <button onclick="showTab('tables', this)">Tables & QR (12+)</button>
+      <button onclick="showTab('menu', this)">Add Menu Item</button>
+    </div>
+  </div>
+
+  <div id="tab-orders">
+    <div style="margin-bottom:10px;display:flex;gap:10px;align-items:center;">
+      <label><b>Filter Table:</b></label>
+      <select id="tableFilter" onchange="loadOrders()"><option value="">All Tables</option></select>
+      <button class="btn" style="margin:0" onclick="loadOrders()">Refresh</button>
+    </div>
+    <table>
+      <thead>
+        <tr><th>Order</th><th>Table</th><th>Items</th><th>Total</th><th>Status</th><th>Action</th></tr>
+      </thead>
+      <tbody id="ordersBody"></tbody>
+    </table>
+  </div>
+
+  <div id="tab-tables" class="hidden">
+    <div class="form-row">
+      <input type="number" id="newTableNo" placeholder="Table No (e.g. 13)" />
+      <input type="number" id="newTableSeats" placeholder="Seats (e.g. 4)" />
+      <button class="btn btn-orange" style="margin:0" onclick="addTable()">+ Add Table</button>
+    </div>
+    <div class="grid" id="tablesGrid"></div>
+  </div>
+
+  <div id="tab-menu" class="hidden">
+    <div class="card" style="max-width:450px;">
+      <h3>Add New Dish</h3><br>
+      <div class="form-row" style="flex-direction:column;">
+        <input id="mName" placeholder="Dish Name" />
+        <input id="mCat" placeholder="Category (Starters / Main Course / Drinks)" />
+        <input id="mPrice" type="number" placeholder="Price (₹)" />
+        <input id="mDesc" placeholder="Short description" />
+        <select id="mVeg"><option value="1">Veg</option><option value="0">Non-Veg</option></select>
+        <button class="btn btn-orange" onclick="addMenu()">Save Dish</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function showTab(tab, btn) {
+      document.querySelectorAll('[id^="tab-"]').forEach(el => el.classList.add('hidden'));
+      document.getElementById('tab-' + tab).classList.remove('hidden');
+      document.querySelectorAll('.nav button').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      if (tab === 'orders') loadOrders();
+      if (tab === 'tables') loadTables();
+    }
+
+    async function loadOrders() {
+      const t = document.getElementById('tableFilter').value;
+      const res = await fetch('/api/orders' + (t ? `?table=${t}` : ''));
+      const orders = await res.json();
+      document.getElementById('ordersBody').innerHTML = orders.map(o => `
+        <tr>
+          <td><b>${o.order_code}</b><br><small>${o.customer_name || 'Guest'}</small></td>
+          <td><b>Table ${o.table_no}</b></td>
+          <td>${o.items.map(i => `${i.qty}× ${i.name}`).join(', ')}</td>
+          <td><b>₹${o.total}</b></td>
+          <td>${o.status}</td>
+          <td>
+            <select onchange="updateStatus(${o.id}, this.value, ${o.table_no})">
+              ${['Pending','Preparing','Served','Paid'].map(s => `<option ${o.status===s?'selected':''}>${s}</option>`).join('')}
+            </select>
+          </td>
+        </tr>`).join('') || '<tr><td colspan="6">No orders yet.</td></tr>';
+    }
+
+    async function updateStatus(id, status, table_no) {
+      await fetch(`/api/orders/${id}/status`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status, table_no })
+      });
+      loadOrders();
+    }
+
+    async function loadTables() {
+      const res = await fetch('/api/tables');
+      const tables = await res.json();
+      const filter = document.getElementById('tableFilter');
+      filter.innerHTML = '<option value="">All Tables</option>' +
+        tables.map(t => `<option value="${t.table_no}">Table ${t.table_no}</option>`).join('');
+
+      const grid = document.getElementById('tablesGrid');
+      grid.innerHTML = '';
+      for (const t of tables) {
+        const qrRes = await fetch(`/api/qr/${t.table_no}`);
+        const qr = await qrRes.json();
+        grid.innerHTML += `
+          <div class="card" style="text-align:center;">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <h3>Table ${t.table_no}</h3>
+              <span class="badge ${t.status}">${t.status}</span>
+            </div>
+            <p style="font-size:0.85rem;color:#4b5563;margin-top:4px;">Seats: ${t.seats} | Orders: ${t.total_orders} | Sales: <b>₹${t.total_sales}</b></p>
+            <img class="qr-img" src="${qr.qrDataUrl}" alt="Table ${t.table_no} QR" />
+            <div class="qr-url">${qr.menuUrl}</div>
+            <a href="${qr.qrDataUrl}" download="Table-${t.table_no}-QR.png"><button class="btn">Download QR</button></a>
+            <a href="/?table=${t.table_no}" target="_blank"><button class="btn btn-orange">Open Menu</button></a>
+          </div>`;
+      }
+    }
+
+    async function addTable() {
+      const table_no = document.getElementById('newTableNo').value;
+      const seats = document.getElementById('newTableSeats').value || 4;
+      if (!table_no) return alert('Enter table number');
+      const res = await fetch('/api/tables', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ table_no, seats })
+      });
+      const data = await res.json();
+      if (data.success) loadTables(); else alert(data.error);
+    }
+
+    async function addMenu() {
+      const body = {
+        name: document.getElementById('mName').value,
+        category: document.getElementById('mCat').value,
+        price: document.getElementById('mPrice').value,
+        description: document.getElementById('mDesc').value,
+        is_veg: document.getElementById('mVeg').value === '1'
+      };
+      const res = await fetch('/api/menu', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+      });
+      if ((await res.json()).success) alert('Dish added!');
+    }
+
+    loadTables();
+    loadOrders();
+  </script>
+</body>
+</html>

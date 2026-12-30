@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Modern Restaurant - QR Menu</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: #f4f4f6; color: #1f2937; padding-bottom: 110px; }
+    .header {
+      background: linear-gradient(135deg, #f97316, #ea580c);
+      color: #fff; padding: 18px 16px; border-radius: 0 0 20px 20px;
+      position: sticky; top: 0; z-index: 10; box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+    }
+    .header-top { display: flex; justify-content: space-between; align-items: center; }
+    .header h1 { font-size: 1.4rem; font-weight: 800; }
+    .table-badge { background: rgba(255,255,255,0.22); padding: 6px 12px; border-radius: 999px; font-weight: 700; font-size: 0.85rem; }
+    .search-box { margin-top: 12px; display: flex; gap: 8px; }
+    .search-box input { flex: 1; padding: 9px 12px; border: none; border-radius: 10px; outline: none; font-size: 0.9rem; }
+    .veg-btn { background: #fff; border: none; padding: 0 12px; border-radius: 10px; font-weight: 700; cursor: pointer; font-size: 0.8rem; color: #15803d; }
+    .veg-btn.active { background: #15803d; color: #fff; }
+    .tabs { display: flex; gap: 8px; overflow-x: auto; padding: 12px 16px 4px; scrollbar-width: none; }
+    .tabs::-webkit-scrollbar { display: none; }
+    .tab { background: #fff; border: 1px solid #e5e7eb; padding: 8px 14px; border-radius: 999px; font-size: 0.85rem; font-weight: 600; white-space: nowrap; cursor: pointer; }
+    .tab.active { background: #1f2937; color: #fff; border-color: #1f2937; }
+    .container { max-width: 600px; margin: 0 auto; padding: 8px 16px; }
+    .cat-title { font-size: 0.9rem; font-weight: 800; color: #4b5563; margin: 14px 0 8px; text-transform: uppercase; }
+    .card { background: #fff; border-radius: 14px; padding: 12px; margin-bottom: 10px; display: flex; align-items: center; gap: 12px; box-shadow: 0 2px 6px rgba(0,0,0,0.04); }
+    .avatar { width: 46px; height: 46px; border-radius: 12px; background: #1f2937; color: #f97316; font-weight: 800; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .info { flex: 1; }
+    .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; }
+    .dot.veg { background: #16a34a; }
+    .dot.nonveg { background: #dc2626; }
+    .info h3 { font-size: 0.98rem; margin-bottom: 2px; }
+    .info p { font-size: 0.8rem; color: #6b7280; margin-bottom: 4px; }
+    .price { font-weight: 800; font-size: 0.95rem; }
+    .add-btn { background: #f97316; color: #fff; border: none; padding: 8px 16px; border-radius: 8px; font-weight: 700; cursor: pointer; }
+    .qty-box { display: flex; align-items: center; background: #fff7ed; border: 1px solid #f97316; border-radius: 8px; }
+    .qty-box button { background: none; border: none; color: #ea580c; font-size: 1.1rem; font-weight: 800; padding: 6px 10px; cursor: pointer; }
+    .qty-box span { font-weight: 700; min-width: 20px; text-align: center; }
+    .cart-bar {
+      position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%); width: calc(100% - 28px); max-width: 568px;
+      background: #111827; color: #fff; padding: 12px 16px; border-radius: 16px;
+      display: none; justify-content: space-between; align-items: center; box-shadow: 0 10px 25px rgba(0,0,0,0.25); z-index: 20;
+    }
+    .cart-bar.show { display: flex; }
+    .wa-btn { background: #22c55e; color: #fff; border: none; padding: 10px 16px; border-radius: 10px; font-weight: 800; cursor: pointer; }
+    .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.55); display: none; align-items: center; justify-content: center; z-index: 50; padding: 16px; }
+    .modal-bg.show { display: flex; }
+    .modal { background: #fff; width: 100%; max-width: 420px; border-radius: 18px; padding: 20px; max-height: 92vh; overflow-y: auto; }
+    .modal h2 { margin-bottom: 10px; font-size: 1.15rem; }
+    .modal input[type="text"] { width: 100%; padding: 10px; border: 1px solid #d1d5db; border-radius: 10px; margin: 8px 0 12px; }
+    .pay-box { background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 12px; padding: 12px; margin: 10px 0; }
+    .pay-opt { display: flex; align-items: center; gap: 8px; padding: 8px 0; font-weight: 600; font-size: 0.92rem; cursor: pointer; }
+    .upi-details { background: #ecfdf5; border: 1px solid #10b981; border-radius: 10px; padding: 10px; margin-top: 6px; font-size: 0.85rem; }
+    .upi-details .num-row { display: flex; justify-content: space-between; align-items: center; margin-top: 6px; font-weight: 800; color: #065f46; }
+    .copy-btn { background: #059669; color: #fff; border: none; padding: 5px 10px; border-radius: 6px; font-size: 0.78rem; cursor: pointer; }
+    .summary-row { display: flex; justify-content: space-between; font-size: 0.9rem; margin: 4px 0; }
+    .summary-row.total { font-weight: 800; font-size: 1.05rem; border-top: 1px solid #e5e7eb; padding-top: 8px; margin-top: 8px; }
+    .order-btns { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
+    .order-btns button { width: 100%; padding: 12px; border: none; border-radius: 10px; font-weight: 800; cursor: pointer; font-size: 0.92rem; }
+    .btn-direct { background: #f97316; color: #fff; }
+    .btn-wa { background: #22c55e; color: #fff; }
+    .btn-cancel { background: #e5e7eb; color: #1f2937; }
+    .pay-now-btn { display: inline-block; margin-top: 8px; width: 100%; text-align: center; background: #1d4ed8; color: #fff; padding: 8px; border-radius: 8px; text-decoration: none; font-weight: 700; font-size: 0.85rem; }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <div class="header-top">
+      <h1 id="restaurantName">Modern Restaurant</h1>
+      <div class="table-badge" id="tableBadge">Table 1</div>
+    </div>
+    <div class="search-box">
+      <input type="text" id="searchInput" placeholder="Search dishes..." oninput="renderMenu()" />
+      <button class="veg-btn" id="vegBtn" onclick="toggleVeg()">Veg Only</button>
+    </div>
+  </header>
+
+  <div class="tabs" id="tabs"></div>
+  <main class="container" id="menuList"></main>
+
+  <div class="cart-bar" id="cartBar">
+    <div>
+      <div style="font-size:0.8rem;opacity:0.8" id="cartCount">0 items</div>
+      <div style="font-size:1.1rem;font-weight:800" id="cartTotal">₹0 (incl. GST)</div>
+    </div>
+    <button class="wa-btn" onclick="openCheckout()">Checkout →</button>
+  </div>
+
+  <!-- CHECKOUT MODAL WITH 2 ORDER OPTIONS & PAYMENT -->
+  <div class="modal-bg" id="checkoutModal">
+    <div class="modal">
+      <h2>Order Confirm — Table <span id="modalTable">1</span></h2>
+      <input type="text" id="customerName" placeholder="Your Name (optional)" />
+
+      <div id="billBreakdown"></div>
+
+      <div class="pay-box">
+        <div style="font-size:0.85rem;font-weight:800;margin-bottom:4px;">Payment Option Select Karein:</div>
+        <label class="pay-opt">
+          <input type="radio" name="payMethod" value="UPI" checked onchange="toggleUpiBox()" />
+          UPI / Online Pay (GPay, PhonePe, Paytm)
+        </label>
+        <div class="upi-details" id="upiDetails">
+          <div>Pay to this number:</div>
+          <div class="num-row">
+            <span id="payPhoneText">7541057207</span>
+            <button type="button" class="copy-btn" onclick="copyNumber()">Copy</button>
+          </div>
+          <a id="upiPayLink" class="pay-now-btn" href="#">Open UPI App & Pay Now</a>
+        </div>
+        <label class="pay-opt">
+          <input type="radio" name="payMethod" value="Cash" onchange="toggleUpiBox()" />
+          Cash / Pay at Counter
+        </label>
+      </div>
+
+      <div class="order-btns">
+        <button class="btn-direct" onclick="placeOrder('Direct')">1. Place Order Directly (Website)</button>
+        <button class="btn-wa" onclick="placeOrder('WhatsApp')">2. Order on WhatsApp</button>
+        <button class="btn-cancel" onclick="closeCheckout()">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const tableNo = params.get('table') || '1';
+    document.getElementById('tableBadge').textContent = `Table ${tableNo}`;
+    document.getElementById('modalTable').textContent = tableNo;
+
+    let menuData = [];
+    let paymentPhone = '7541057207';
+    let paymentUpiId = '7541057207@ybl';
+    let activeCategory = 'All';
+    let vegOnly = false;
+    const cart = {};
+
+    async function init() {
+      const res = await fetch('/api/menu');
+      const data = await res.json();
+      document.getElementById('restaurantName').textContent = data.restaurantName;
+      paymentPhone = data.paymentPhone || paymentPhone;
+      paymentUpiId = data.paymentUpiId || paymentUpiId;
+      document.getElementById('payPhoneText').textContent = paymentPhone;
+      menuData = data.menu;
+      renderTabs();
+      renderMenu();
+    }
+
+    function toggleVeg() {
+      vegOnly = !vegOnly;
+      document.getElementById('vegBtn').classList.toggle('active', vegOnly);
+      renderMenu();
+    }
+
+    function renderTabs() {
+      const cats = ['All', ...new Set(menuData.map(i => i.category))];
+      document.getElementById('tabs').innerHTML = cats.map(c =>
+        `<button class="tab ${c === activeCategory ? 'active' : ''}" onclick="setCat('${c}')">${c}</button>`
+      ).join('');
+    }
+
+    function setCat(c) { activeCategory = c; renderTabs(); renderMenu(); }
+
+    function updateQty(id, delta) {
+      cart[id] = (cart[id] || 0) + delta;
+      if (cart[id] <= 0) delete cart[id];
+      renderMenu();
+      renderCartBar();
+    }
+
+    function renderMenu() {
+      const q = document.getElementById('searchInput').value.toLowerCase();
+      const filtered = menuData.filter(i => {
+        if (!i.available) return false;
+        if (activeCategory !== 'All' && i.category !== activeCategory) return false;
+        if (vegOnly && !i.is_veg) return false;
+        if (q && !i.name.toLowerCase().includes(q) && !i.description.toLowerCase().includes(q)) return false;
+        return true;
+      });
+
+      const grouped = filtered.reduce((acc, item) => { (acc[item.category] ||= []).push(item); return acc; }, {});
+      document.getElementById('menuList').innerHTML = Object.entries(grouped).map(([cat, items]) => `
+        <div class="cat-title">${cat}</div>
+        ${items.map(item => {
+          const qty = cart[item.id] || 0;
+          return `
+            <div class="card">
+              <div class="avatar">${item.code}</div>
+              <div class="info">
+                <h3><span class="dot ${item.is_veg ? 'veg' : 'nonveg'}"></span>${item.name}</h3>
+                <p>${item.description}</p>
+                <div class="price">₹${item.price}</div>
+              </div>
+              ${qty === 0
+                ? `<button class="add-btn" onclick="updateQty(${item.id}, 1)">ADD</button>`
+                : `<div class="qty-box"><button onclick="updateQty(${item.id}, -1)">-</button><span>${qty}</span><button onclick="updateQty(${item.id}, 1)">+</button></div>`}
+            </div>`;
+        }).join('')}
+      `).join('');
+    }
+
+    function getTotals() {
+      let count = 0, subtotal = 0;
+      for (const [id, qty] of Object.entries(cart)) {
+        const item = menuData.find(m => m.id === Number(id));
+        if (item) { count += qty; subtotal += item.price * qty; }
+      }
+      const gst = Math.round(subtotal * 0.05);
+      return { count, subtotal, gst, total: subtotal + gst };
+    }
+
+    function renderCartBar() {
+      const { count, total } = getTotals();
+      document.getElementById('cartBar').classList.toggle('show', count > 0);
+      document.getElementById('cartCount').textContent = `${count} item${count > 1 ? 's' : ''}`;
+      document.getElementById('cartTotal').textContent = `₹${total} (incl. GST)`;
+    }
+
+    function toggleUpiBox() {
+      const method = document.querySelector('input[name="payMethod"]:checked').value;
+      document.getElementById('upiDetails').style.display = method === 'UPI' ? 'block' : 'none';
+    }
+
+    function copyNumber() {
+      navigator.clipboard.writeText(paymentPhone);
+      alert(`Number copied: ${paymentPhone}`);
+    }
+
+    function openCheckout() {
+      const { subtotal, gst, total } = getTotals();
+      document.getElementById('billBreakdown').innerHTML = `
+        <div class="summary-row"><span>Subtotal</span><span>₹${subtotal}</span></div>
+        <div class="summary-row"><span>GST (5%)</span><span>₹${gst}</span></div>
+        <div class="summary-row total"><span>Total Payable</span><span>₹${total}</span></div>
+      `;
+      document.getElementById('upiPayLink').href =
+        `upi://pay?pa=${encodeURIComponent(paymentUpiId)}&pn=${encodeURIComponent('Modern Restaurant')}&am=${total}&cu=INR`;
+      toggleUpiBox();
+      document.getElementById('checkoutModal').classList.add('show');
+    }
+
+    function closeCheckout() { document.getElementById('checkoutModal').classList.remove('show'); }
+
+    async function placeOrder(order_type) {
+      const items = Object.entries(cart).map(([id, qty]) => ({ id: Number(id), qty }));
+      const customer_name = document.getElementById('customerName').value.trim();
+      const payment_method = document.querySelector('input[name="payMethod"]:checked').value;
+
+      try {
+        const res = await fetch('/api/order', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ table_no: tableNo, customer_name, items, order_type, payment_method })
+        });
+        const data = await res.json();
+        if (data.success) {
+          if (order_type === 'WhatsApp') {
+            window.open(data.whatsappUrl, '_blank');
+          }
+          alert(`Order #${data.order.order_code} confirm ho gaya! (${payment_method})`);
+          Object.keys(cart).forEach(k => delete cart[k]);
+          closeCheckout();
+          renderMenu();
+          renderCartBar();
+        } else {
+          alert(data.error || 'Error');
+        }
+      } catch {
+        alert('Server error');
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>
