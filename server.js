@@ -329,7 +329,11 @@ app.patch('/api/orders/:id/status', (req, res) => {
   writeDB(db);
   res.json({ success: true });
 });
+app.use(express.static(path.join(__dirname, 'Public')));
 
+app.get('/', (req, res) => {
+  res.sendFile(path.join(__dirname, 'Public', 'index.html'));
+});
 app.listen(PORT, '0.0.0.0', () => {
   const ip = getLocalIP();
   console.log('\n==========================================');
